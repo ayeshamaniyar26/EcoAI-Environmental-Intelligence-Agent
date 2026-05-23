@@ -2,6 +2,8 @@
 
 > An advanced AI-powered environmental news aggregation and analysis platform that retrieves, analyzes, and summarizes live environmental news from multiple sources using LangChain, LangGraph, and free APIs.
 
+[![Live Demo](https://img.shields.io/badge/🌿_Live_Demo-EcoAI_App-4CAF50?style=for-the-badge)](https://ecoai-environmental-intelligence-agent.streamlit.app/)
+
 ---
 
 ## 🎯 Project Overview
