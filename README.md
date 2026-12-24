@@ -2,6 +2,8 @@
 
 **Environmental Intelligence Agent · Live News · Multi-Source Analysis**
 
+[**Open the live EcoAI demo**](https://ecoai-environmental-intelligence-agent.streamlit.app/)
+
 Ask an environmental question, see how different publishers cover it, and follow the citations back to the reporting. EcoAI searches Google News RSS and NewsAPI, then uses Groq or Gemini to summarize the evidence.
 
 ![EcoAI search screen with theme and AI engine controls](screenshots/home.png)
