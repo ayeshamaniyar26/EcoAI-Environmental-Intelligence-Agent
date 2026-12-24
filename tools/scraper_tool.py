@@ -7,7 +7,7 @@ BeautifulSoup scraper (no LangChain tool decorator)
 import requests
 from bs4 import BeautifulSoup
 
-from config.settings import REQUEST_TIMEOUT, ARTICLE_MAX_CHARS
+from config.settings import ARTICLE_MAX_CHARS, REQUEST_TIMEOUT
 from utils.cache import cache_get, cache_set
 from utils.text import clean_html, truncate
 
@@ -28,14 +28,14 @@ def scrape_article(url: str) -> str:
             headers={"User-Agent": "Mozilla/5.0 (compatible; EcoAI/1.0)"},
         )
         resp.raise_for_status()
-    except requests.RequestException as exc:
-        print(f"[Scraper] Failed to fetch {url}: {exc}")
+    except requests.RequestException:
         return ""
 
     soup = BeautifulSoup(resp.text, "html.parser")
 
-    for tag in soup(["script", "style", "nav", "footer", "header",
-                     "aside", "form", "ads", "iframe"]):
+    for tag in soup(
+        ["script", "style", "nav", "footer", "header", "aside", "form", "ads", "iframe"]
+    ):
         tag.decompose()
 
     main = (
@@ -49,5 +49,6 @@ def scrape_article(url: str) -> str:
     text = clean_html(main.get_text(separator=" ") if main else "")
     result = truncate(text, ARTICLE_MAX_CHARS * 2)
 
-    cache_set(cache_key, result)
+    if result:
+        cache_set(cache_key, result)
     return result

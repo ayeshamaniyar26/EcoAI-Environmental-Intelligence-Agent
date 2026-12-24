@@ -16,24 +16,23 @@ making this extremely fast (sub-millisecond on typical inputs).
 """
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import List, Dict, Tuple
+from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from utils.text import extract_keywords
 
 
 @dataclass
 class TrendReport:
-    top_keywords: List[Tuple[str, int]]          # (keyword, frequency)
-    cross_source_topics: List[str]               # topics in multiple sources
-    source_breakdown: Dict[str, int]             # articles per source
-    date_distribution: Dict[str, int]            # articles per day
-    recency_score: float                         # 0-1, how fresh the batch is
-    dominant_trend: str                          # headline trend phrase
+    top_keywords: list[tuple[str, int]]  # (keyword, frequency)
+    cross_source_topics: list[str]  # topics in multiple sources
+    source_breakdown: dict[str, int]  # articles per source
+    date_distribution: dict[str, int]  # articles per day
+    recency_score: float  # 0-1, how fresh the batch is
+    dominant_trend: str  # headline trend phrase
 
 
-def detect_trends(articles: List[dict]) -> TrendReport:
+def detect_trends(articles: list[dict]) -> TrendReport:
     """
     Accepts the merged article list from all retrieval nodes and
     returns a TrendReport with actionable trend intelligence.
@@ -50,7 +49,7 @@ def detect_trends(articles: List[dict]) -> TrendReport:
 
     # ── Keyword frequency across ALL articles ─────────────────────────────────
     global_freq: Counter = Counter()
-    keyword_by_source: Dict[str, Counter] = defaultdict(Counter)
+    keyword_by_source: dict[str, Counter] = defaultdict(Counter)
 
     for art in articles:
         combined_text = f"{art.get('title', '')} {art.get('body', '')}"
@@ -63,14 +62,13 @@ def detect_trends(articles: List[dict]) -> TrendReport:
 
     # ── Cross-source consensus ────────────────────────────────────────────────
     # A keyword is "cross-source" if it appears in ≥ 2 distinct sources.
-    kw_sources: Dict[str, set] = defaultdict(set)
+    kw_sources: dict[str, set] = defaultdict(set)
     for src, counter in keyword_by_source.items():
         for kw in counter:
             kw_sources[kw].add(src)
 
     cross_source_topics = [
-        kw for kw, sources in kw_sources.items()
-        if len(sources) >= 2
+        kw for kw, sources in kw_sources.items() if len(sources) >= 2
     ]
     # Sort by global frequency for best ranking
     cross_source_topics.sort(key=lambda kw: -global_freq.get(kw, 0))
@@ -83,25 +81,25 @@ def detect_trends(articles: List[dict]) -> TrendReport:
 
     # ── Date distribution ─────────────────────────────────────────────────────
     date_dist: Counter = Counter()
-    now = datetime.now(timezone.utc)
-    recency_scores: List[float] = []
+    now = datetime.now(UTC)
+    recency_scores: list[float] = []
 
     for art in articles:
         raw_date = art.get("published_at", "")
         try:
             # Accept ISO-8601 with or without 'Z' suffix
             dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+            dt = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
             day_key = dt.strftime("%Y-%m-%d")
             date_dist[day_key] += 1
             # Recency: articles in last 24h score 1.0, decaying to 0 at 7 days
-            age_hours = (now - dt).total_seconds() / 3600
+            age_hours = max(0, (now - dt).total_seconds() / 3600)
             recency_scores.append(max(0.0, 1.0 - age_hours / 168))
         except (ValueError, TypeError):
             date_dist["unknown"] += 1
 
     recency_score = (
-        round(sum(recency_scores) / len(recency_scores), 2)
-        if recency_scores else 0.0
+        round(sum(recency_scores) / len(recency_scores), 2) if recency_scores else 0.0
     )
 
     # ── Dominant trend phrase ─────────────────────────────────────────────────
@@ -124,7 +122,7 @@ def detect_trends(articles: List[dict]) -> TrendReport:
 def format_trend_report(report: TrendReport) -> str:
     """Render the TrendReport as a human-readable markdown string."""
     lines = [
-        f"## 🌿 Trending Environmental Topics",
+        "## 🌿 Trending Environmental Topics",
         f"**Dominant Trend:** {report.dominant_trend}  ",
         f"**Recency Score:** {'🟢' if report.recency_score > 0.7 else '🟡'} "
         f"{report.recency_score:.0%} fresh",

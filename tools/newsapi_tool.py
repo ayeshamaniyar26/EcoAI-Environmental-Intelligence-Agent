@@ -5,17 +5,18 @@ NewsAPI retrieval (no LangChain tool decorator)
 """
 
 import requests
-from typing import List
 
 from config.settings import (
-    NEWS_API_KEY, MAX_ARTICLES_PER_SOURCE,
-    ARTICLE_MAX_CHARS, REQUEST_TIMEOUT,
+    ARTICLE_MAX_CHARS,
+    MAX_ARTICLES_PER_SOURCE,
+    NEWS_API_KEY,
+    REQUEST_TIMEOUT,
 )
 from utils.cache import cache_get, cache_set
 from utils.text import clean_html, truncate
 
 
-def _fetch_newsapi(query: str, page_size: int = MAX_ARTICLES_PER_SOURCE) -> List[dict]:
+def _fetch_newsapi(query: str, page_size: int = MAX_ARTICLES_PER_SOURCE) -> list[dict]:
     if not NEWS_API_KEY:
         return []
 
@@ -30,32 +31,49 @@ def _fetch_newsapi(query: str, page_size: int = MAX_ARTICLES_PER_SOURCE) -> List
         "language": "en",
         "sortBy": "publishedAt",
         "pageSize": page_size,
-        "apiKey": NEWS_API_KEY,
     }
 
     try:
-        resp = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
+        resp = requests.get(
+            url,
+            params=params,
+            headers={"X-Api-Key": NEWS_API_KEY},
+            allow_redirects=False,
+            timeout=REQUEST_TIMEOUT,
+        )
         resp.raise_for_status()
         data = resp.json()
-    except requests.RequestException as exc:
-        print(f"[NewsAPI] Request failed: {exc}")
+    except (requests.RequestException, ValueError):
         return []
 
     articles = []
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("articles"), list)
+        or data.get("status") == "error"
+    ):
+        return []
     for item in data.get("articles", []):
-        body = clean_html(item.get("content") or item.get("description") or "")
-        articles.append({
-            "title":       item.get("title", "Untitled"),
-            "url":         item.get("url", ""),
-            "source":      item.get("source", {}).get("name", "NewsAPI"),
-            "published_at": item.get("publishedAt", ""),
-            "body":        truncate(body, ARTICLE_MAX_CHARS),
-        })
+        if not isinstance(item, dict) or not isinstance(item.get("title"), str):
+            continue
+        body = clean_html(str(item.get("content") or item.get("description") or ""))
+        articles.append(
+            {
+                "title": item.get("title", "Untitled"),
+                "url": item.get("url", ""),
+                "source": (
+                    item["source"] if isinstance(item.get("source"), dict) else {}
+                ).get("name", "NewsAPI"),
+                "published_at": item.get("publishedAt", ""),
+                "body": truncate(body, ARTICLE_MAX_CHARS),
+            }
+        )
 
-    cache_set(cache_key, articles)
+    if articles:
+        cache_set(cache_key, articles)
     return articles
 
 
-def fetch_newsapi_structured(query: str) -> List[dict]:
+def fetch_newsapi_structured(query: str) -> list[dict]:
     """Public helper for pipeline use (returns raw dicts)."""
     return _fetch_newsapi(query)

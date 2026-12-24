@@ -1,423 +1,91 @@
-# 🌿 EcoAI – Environmental Intelligence Agent
+# 🌿 EcoAI
 
-> An advanced AI-powered environmental news aggregation and analysis platform that retrieves, analyzes, and summarizes live environmental news from multiple sources using LangChain, LangGraph, and free APIs.
+**Environmental Intelligence Agent · Live News · Multi-Source Analysis**
 
-[![Live Demo](https://img.shields.io/badge/🌿_Live_Demo-EcoAI_App-4CAF50?style=for-the-badge)](https://ecoai-environmental-intelligence-agent.streamlit.app/)
+Ask an environmental question, see how different publishers cover it, and follow the citations back to the reporting. EcoAI searches Google News RSS and NewsAPI, then uses Groq or Gemini to summarize the evidence.
 
----
+![EcoAI search screen with theme and AI engine controls](screenshots/home.png)
 
-## 🎯 Project Overview
+## Explore a question
 
-EcoAI is a production-grade environmental intelligence system that addresses the challenge of information overload in climate and sustainability news. It automatically:
+Try **air pollution**, **water pollution**, **climate change**, **deforestation** or **renewable energy**. Choose an engine in the sidebar and select **Analyse**. Switching engines applies to the next search.
 
-- **Retrieves** live news from multiple sources (NewsAPI, Google News RSS, GDELT)
-- **Balances** sentiment to avoid negative bias
-- **Analyzes** trends and extracts actionable insights
-- **Summarizes** using AI (Groq/Google Gemini)
-- **Visualizes** publication timelines and source comparisons
+Open **Query Strategy** to see the original search and three searches focused on solutions, risks and studies. The feed counts include duplicates. EcoAI ranks relevant results, removes matching titles and URLs, and retains up to 15 articles.
 
----
+![Air pollution search frames and live results from Google News and NewsAPI](screenshots/query_strategy.png)
 
-## ✨ Key Features
+### AI Answer
 
-### 🎯 Smart Query Expansion
+The selected model receives up to eight headlines and excerpts. Check the numbered citations against the linked articles. When the selected service is unavailable, EcoAI labels the result **Headline digest**.
 
-- Automatic topic detection from user queries
-- Multi-query strategy for balanced retrieval
-- Sentiment-aware article fetching (positive/negative/neutral)
+![Groq answer about air pollution with numbered references](screenshots/answer.png)
 
-### 🤖 AI-Powered Summarization
+### Trends and insights
 
-- Integration with **Groq** (ultra-fast, free)
-- Integration with **Google Gemini** (60 req/min free)
-- Context-aware prompting with source citations
+| Trends | Insights |
+| --- | --- |
+| ![Keyword frequency and publisher counts](screenshots/trends.png) | ![Policy mentions, reported figures and sentiment](screenshots/insights.png) |
 
-### 📊 Advanced Analytics
+Freshness decreases from 100% at publication to zero after seven days, averaged across dated articles. English keyword rules estimate sentiment and editorial angle. Tone agreement measures similar language and cannot establish factual agreement.
 
-- **Trend Detection**: Cross-source topic consensus, keyword frequency
-- **Insight Extraction**: Actionable items, policy announcements, quantified facts
-- **Source Comparison**: Sentiment analysis, editorial angle classification
+### Sources and comparison
 
-### 🎨 Professional UI
+Open a publisher link to check the original reporting. The comparison matrix puts the headline, tone, score, angle and publication date side by side.
 
-- Dark environmental theme
-- 5-tab interface (AI Answer, Trends, Insights, Sources, Compare)
-- Interactive charts and visualizations
-- Real-time query strategy display
+![Publisher comparison matrix](screenshots/source_comparison.png)
 
-### ⚡ Performance Optimizations
+[Browse the source cards](screenshots/sources.png)
 
-- 20-minute TTL caching for faster responses
-- Parallel API calls (3 sources simultaneously)
-- Relevance scoring and filtering
-- Article deduplication with sentiment balancing
+### Appearance
 
----
+Choose Light Mode, Dark Mode or Custom Theme. Custom colors cover the background, cards, accent and two text colors. The app falls back to the default palette if contrast is too low.
 
-## 🏗️ Architecture
+| Dark Mode · Gemini | Custom Theme |
+| --- | --- |
+| ![Gemini summary of renewable energy reporting](screenshots/dark_answer.png) | ![Custom color controls and search dashboard](screenshots/custom.png) |
 
-```
-┌─────────────┐
-│ User Query  │
-└──────┬──────┘
-       │
-       ▼
-┌─────────────────────┐
-│  Query Expander     │ ← Detects topics, generates balanced queries
-└──────┬──────────────┘
-       │
-       ▼
-┌─────────────────────┐
-│  Parallel Retrieval │ ← NewsAPI + Google News + GDELT
-│  (ThreadPool)       │
-└──────┬──────────────┘
-       │
-       ▼
-┌─────────────────────┐
-│  Filter & Balance   │ ← Relevance scoring + sentiment balancing
-└──────┬──────────────┘
-       │
-       ▼
-┌─────────────────────┐
-│  Analyze            │ ← Trend detection + Insight extraction
-│  (Parallel)         │
-└──────┬──────────────┘
-       │
-       ▼
-┌─────────────────────┐
-│  AI Summarization   │ ← Groq/Gemini LLM
-└──────┬──────────────┘
-       │
-       ▼
-┌─────────────────────┐
-│  Streamlit UI       │ ← 5 tabs with visualizations
-└─────────────────────┘
+<details>
+<summary>More screenshots from the local Streamlit app</summary>
+
+[Trends](screenshots/dark_trends.png) · [Insights](screenshots/dark_insights.png) · [Sources](screenshots/dark_sources.png) · [Compare](screenshots/dark_source_comparison.png) · [Mobile layout](screenshots/mobile.png)
+
+</details>
+
+## Run locally
+
+Use Python 3.13. From the project root in PowerShell, create an isolated environment.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
----
+Create a private `.env` beside `app.py`. Fill in only the keys you use. Google News RSS works without a key. NewsAPI requires its own key. The selected AI engine requires its matching key.
 
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Python 3.9 or higher
-- pip package manager
-
-### Installation
-
-1. **Clone the repository:**
-
-```bash
-   git clone https://github.com/ayeshamaniyar26/ECO_AI_NEW.git
-   cd ECO_AI_NEW
+```toml
+NEWS_API_KEY = ""
+GROQ_API_KEY = ""
+GEMINI_API_KEY = ""
+LLM_BACKEND = "groq"
 ```
 
-2. **Create virtual environment:**
-
-```bash
-   python -m venv venv
-
-   # Windows
-   venv\Scripts\activate
-
-   # macOS/Linux
-   source venv/bin/activate
+```powershell
+.\.venv\Scripts\python test_api_keys.py
+.\.venv\Scripts\python -m streamlit run app.py
 ```
 
-3. **Install dependencies:**
+Restart after changing keys. Use `python test_api_keys.py --live` with the environment activated to check provider responses. This uses API quota. To run the offline regression suite, install pytest in the same environment and run `python -m pytest -q`.
 
-```bash
-   pip install -r requirements.txt
-```
+## Streamlit Community Cloud
 
-4. **Set up API keys:**
+Use `app.py` as the entry point and `requirements.txt` for dependencies. Add the four settings above as top-level values in the app's private Secrets settings. Keep credentials out of Git, screenshots and logs. Check that your provider plans allow your intended deployment.
 
-```bash
-   # Copy the example file
-   cp .env.example .env
+The default models are `openai/gpt-oss-20b` and `gemini-3.1-flash-lite`. Override them with `GROQ_MODEL` and `GEMINI_MODEL` if needed.
 
-   # Edit .env and add your keys:
-   # - NewsAPI: https://newsapi.org/register (100 req/day free)
-   # - Groq: https://console.groq.com/keys (30 req/min free)
-   # - Google Gemini: https://aistudio.google.com/app/apikey (60 req/min free)
-```
+## Data handling
 
-5. **Run the application:**
+Searches go to the enabled news providers. The question and selected excerpts go to the chosen AI service when configured. Successful news responses are cached in server memory across sessions for up to 20 minutes. Avoid sensitive details in queries. An empty feed can indicate no matches, a quota limit or a service error.
 
-```bash
-   streamlit run app.py
-```
+## Author
 
-6. **Open in browser:**
-   Navigate to `http://localhost:8501`
-
----
-
-## 🔑 API Keys Setup
-
-### NewsAPI (Required)
-
-1. Go to https://newsapi.org/register
-2. Sign up with your email
-3. Copy your API key
-4. Add to `.env`: `NEWS_API_KEY=your_key_here`
-
-### Groq (Recommended - Fastest)
-
-1. Go to https://console.groq.com/keys
-2. Create free account
-3. Generate API key
-4. Add to `.env`: `GROQ_API_KEY=your_key_here`
-5. Set: `LLM_BACKEND=groq`
-
-### Google Gemini (Alternative)
-
-1. Go to https://aistudio.google.com/app/apikey
-2. Create free account
-3. Generate API key
-4. Add to `.env`: `GEMINI_API_KEY=your_key_here`
-5. Set: `LLM_BACKEND=gemini`
-
----
-
-## 📁 Project Structure
-
-```
-ECO_AI_NEW/
-│
-├── agents/                    # AI pipeline components
-│   ├── llm_client.py         # LLM factory (Groq/Gemini)
-│   ├── pipeline.py           # Main orchestration pipeline
-│   ├── trend_detector.py     # Trend analysis engine
-│   ├── insight_extractor.py  # Actionable insights extraction
-│   └── query_expander.py     # Smart query expansion
-│
-├── tools/                     # Data retrieval tools
-│   ├── newsapi_tool.py       # NewsAPI integration
-│   ├── gnews_tool.py         # Google News RSS parser
-│   ├── gdelt_tool.py         # GDELT API integration
-│   └── scraper_tool.py       # BeautifulSoup web scraper
-│
-├── utils/                     # Utility functions
-│   ├── cache.py              # TTL disk cache
-│   └── text.py               # NLP utilities
-│
-├── config/                    # Configuration
-│   └── settings.py           # All constants and API settings
-│
-├── app.py                     # Streamlit UI
-├── run_cli.py                # CLI runner (optional)
-├── requirements.txt          # Python dependencies
-├── .env.example              # Environment variables template
-└── README.md                 # This file
-```
-
----
-
-## 💻 Usage Examples
-
-### Example Queries
-
-**Specific Topics:**
-
-```
-"What are the latest developments in solar energy?"
-"Ocean plastic pollution solutions?"
-"Recent climate policy announcements?"
-```
-
-**Recent Events:**
-
-```
-"What happened at COP29?"
-"Latest renewable energy breakthroughs?"
-"Recent environmental disasters?"
-```
-
-**Statistics & Data:**
-
-```
-"Carbon emissions statistics for 2025?"
-"How much have global temperatures risen?"
-"Renewable energy percentage by country?"
-```
-
-### CLI Usage (Optional)
-
-```bash
-python run_cli.py "What's happening with renewable energy?"
-```
-
----
-
-## 🎨 Features Showcase
-
-### Query Strategy
-
-- Shows detected environmental topics
-- Displays primary, positive, and neutral query variants
-- Real-time strategy explanation
-
-### AI Summary
-
-- Context-aware summaries with source citations
-- Factual, precise answers focused on user query
-- Fallback to structured article list if LLM unavailable
-
-### Trends Analysis
-
-- Top keywords with frequency counts
-- Cross-source consensus topics
-- Articles per source breakdown
-- Publication timeline graph
-
-### Insights Extraction
-
-- Actionable items (policy recommendations, targets)
-- Key statistics (numbers, percentages, monetary amounts)
-- Sentiment distribution
-- Source consensus level
-
-### Source Comparison
-
-- Editorial angle classification (Policy, Science, Business, etc.)
-- Sentiment scoring per article
-- Side-by-side comparison matrix
-
----
-
-## 🛠️ Technical Stack
-
-| Component         | Technology                                        |
-| ----------------- | ------------------------------------------------- |
-| **Backend**       | Python 3.9+                                       |
-| **AI Framework**  | LangChain, LangGraph                              |
-| **LLM APIs**      | Groq (Llama 3.1), Google Gemini                   |
-| **Web Framework** | Streamlit                                         |
-| **Data Sources**  | NewsAPI, Google News RSS, GDELT                   |
-| **NLP**           | Rule-based sentiment analysis, keyword extraction |
-| **Caching**       | TTL disk cache (20 min)                           |
-| **Concurrency**   | ThreadPoolExecutor                                |
-| **Charts**        | Plotly, Streamlit native charts                   |
-
----
-
-## 🎯 Key Innovations
-
-### 1. **Balanced Sentiment Retrieval**
-
-Unlike typical news aggregators that show predominantly negative climate news, EcoAI actively fetches positive, neutral, and negative articles to provide a balanced perspective.
-
-### 2. **Query Expansion Engine**
-
-Automatically detects environmental topics and generates multiple search strategies to maximize relevance and diversity.
-
-### 3. **Cross-Source Consensus Detection**
-
-Identifies topics mentioned by multiple independent sources, indicating verified trends vs. single-outlet reporting.
-
-### 4. **Actionable Insight Extraction**
-
-Uses pattern matching to extract specific action items, policy announcements, and quantified environmental data.
-
-### 5. **Zero-ML Sentiment Analysis**
-
-Fast, accurate sentiment scoring using context-aware pattern matching (no model inference latency).
-
----
-
-## 📊 Performance
-
-| Metric                | Value                           |
-| --------------------- | ------------------------------- |
-| Average response time | 2-4 seconds (with cache)        |
-| Sources queried       | 3 (NewsAPI, Google News, GDELT) |
-| Articles processed    | 10-15 per query                 |
-| Cache TTL             | 20 minutes                      |
-| API calls (cached)    | 0                               |
-| API calls (fresh)     | 6-9 concurrent                  |
-
----
-
-## 🔒 Privacy & Data
-
-- **No data storage**: Articles are cached temporarily (20 min) then discarded
-- **No user tracking**: Zero analytics or user data collection
-- **API keys**: Stored locally in `.env`
-- **Open source**: Full transparency, audit the code yourself
-
----
-
-## 👤 Author
-
-**Ayesha Maniyar**
-
-- GitHub: [@ayeshamaniyar26](https://github.com/ayeshamaniyar26)
-
----
-
-## 🙏 Acknowledgments
-
-- **NewsAPI** for free news data access
-- **Google News RSS** for comprehensive coverage
-- **GDELT Project** for global news monitoring
-- **Groq** for ultra-fast LLM inference
-- **Google** for Gemini API access
-
----
-
-## 📸 Screenshots
-
-### Query Strategy
-
-![Dashboard](screenshots/query_strategy.png)
-
-### AI Generated Summary and Sources Used
-
-![Query Strategy](screenshots/ai_generated_summary_and_sources_used.png)
-
-### Trends Analysis
-
-![Trends](screenshots/trends.png)
-
-### Insights Extraction
-
-![Insights](screenshots/insights.png)
-
-### Source
-
-![Compare](screenshots/sources.png)
-
-### Source Comparsion
-
-![Compare](screenshots/source_comparison.png)
-
----
-
-## 🐛 Troubleshooting
-
-**Issue: "No articles found"**
-
-- Check your NewsAPI key quota (100 req/day limit)
-- Verify `.env` file is in the project root
-- Try a more specific query
-
-**Issue: "LLM unavailable" message**
-
-- Verify Groq/Gemini API key in `.env`
-- Check `LLM_BACKEND` setting matches your key
-- Ensure you have internet connection
-
-**Issue: Slow response times**
-
-- First query is always slower (no cache)
-- Check your internet speed
-- Try using Groq instead of Gemini (faster)
-
----
-
-## 📫 Connect with Me
-
-## 🔗 LinkedIn: https://www.linkedin.com/in/ayesha-maniyar-6771692a
-
-**Built with 💚 for a sustainable future**
+**Ayesha Maniyar** · [GitHub](https://github.com/ayeshamaniyar26) · [LinkedIn](https://www.linkedin.com/in/ayesha-maniyar-6771692a)

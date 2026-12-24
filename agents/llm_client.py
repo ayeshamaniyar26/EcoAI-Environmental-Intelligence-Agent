@@ -1,70 +1,51 @@
-"""
-agents/llm_client.py
-─────────────────────
-Multi-LLM client supporting 2 free inference APIs:
-  1. Google Gemini Flash (fast, free)
-  2. Groq (fastest inference, free tier)
-"""
+import requests
 
-from config.settings import (
-    GEMINI_API_KEY, GEMINI_MODEL,
-    GROQ_API_KEY, GROQ_MODEL,
-    LLM_BACKEND,
-)
+from config import settings as cfg
 
 
-def get_llm(temperature: float = 0.2, max_new_tokens: int = 800):
-    """
-    Factory function – returns the appropriate LLM.
-    Lower temperature (0.2) = more factual, accurate summaries.
-    """
-    backend = LLM_BACKEND.lower()
+class Client:
+    def __init__(self, backend, temperature, max_tokens):
+        self.backend, self.temperature, self.limit = backend, temperature, max_tokens
 
-    if backend == "gemini":
-        return _get_gemini(temperature, max_new_tokens)
-    else:  # default: groq
-        return _get_groq(temperature, max_new_tokens)
-
-
-def _get_gemini(temperature: float, max_new_tokens: int):
-    """Google Gemini Flash - Fast, accurate, free (60 req/min)"""
-    try:
-        from langchain_google_genai import ChatGoogleGenerativeAI
-    except ImportError:
-        raise ImportError(
-            "Install: pip install langchain-google-genai"
+    def invoke(self, prompt):
+        if self.backend == "groq":
+            url = "https://api.groq.com/openai/v1/chat/completions"
+            headers = {"Authorization": "Bearer " + cfg.GROQ_API_KEY}
+            payload = dict(
+                model=cfg.GROQ_MODEL,
+                messages=[dict(role="user", content=prompt)],
+                temperature=self.temperature,
+                max_tokens=self.limit,
+            )
+            path = ["choices", 0, "message", "content"]
+        elif self.backend == "gemini":
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg.GEMINI_MODEL}:generateContent"
+            headers = {"x-goog-api-key": cfg.GEMINI_API_KEY}
+            payload = dict(
+                contents=[dict(parts=[dict(text=prompt)])],
+                generationConfig=dict(
+                    temperature=self.temperature, maxOutputTokens=self.limit
+                ),
+            )
+            path = ["candidates", 0, "content", "parts", 0, "text"]
+        else:
+            raise ValueError("Unsupported engine")
+        response = requests.post(
+            url, headers=headers, json=payload, timeout=25, allow_redirects=False
         )
+        response.raise_for_status()
+        value = response.json()
+        for key in path:
+            if isinstance(key, int) and isinstance(value, list) and value:
+                value = value[key]
+            elif isinstance(value, dict) and key in value:
+                value = value[key]
+            else:
+                raise ValueError("Invalid response")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Empty answer")
+        return value.strip()
 
-    if not GEMINI_API_KEY:
-        raise EnvironmentError(
-            "GEMINI_API_KEY not set. Get free key: https://aistudio.google.com/app/apikey"
-        )
 
-    return ChatGoogleGenerativeAI(
-        model=GEMINI_MODEL,
-        google_api_key=GEMINI_API_KEY,
-        temperature=temperature,
-        max_output_tokens=max_new_tokens,
-    )
-
-
-def _get_groq(temperature: float, max_new_tokens: int):
-    """Groq - Llama 3.1 70B (fastest inference, free)"""
-    try:
-        from langchain_groq import ChatGroq
-    except ImportError:
-        raise ImportError(
-            "Install: pip install langchain-groq"
-        )
-
-    if not GROQ_API_KEY:
-        raise EnvironmentError(
-            "GROQ_API_KEY not set. Get free key: https://console.groq.com/keys"
-        )
-
-    return ChatGroq(
-        model=GROQ_MODEL,
-        groq_api_key=GROQ_API_KEY,
-        temperature=temperature,
-        max_tokens=max_new_tokens,
-    )
+def get_llm(temperature=0.15, max_new_tokens=900, backend=cfg.LLM_BACKEND):
+    return Client(backend, temperature, max_new_tokens)

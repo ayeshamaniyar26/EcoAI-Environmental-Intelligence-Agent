@@ -3,13 +3,13 @@ utils/text.py - Enhanced text processing with better sentiment
 """
 
 import re
-from typing import List
+from html import unescape
 
 
 def clean_html(raw: str) -> str:
     """Strip HTML tags and collapse whitespace."""
     no_tags = re.sub(r"<[^>]+>", " ", raw)
-    return re.sub(r"\s+", " ", no_tags).strip()
+    return re.sub(r"\s+", " ", unescape(no_tags)).strip()
 
 
 def truncate(text: str, max_chars: int) -> str:
@@ -23,10 +23,10 @@ def truncate(text: str, max_chars: int) -> str:
     return cut + " …"
 
 
-def deduplicate_articles(articles: List[dict]) -> List[dict]:
+def deduplicate_articles(articles: list[dict]) -> list[dict]:
     """Remove near-duplicate articles by title similarity."""
     seen: set = set()
-    unique: List[dict] = []
+    unique: list[dict] = []
     for art in articles:
         key = re.sub(r"\W+", "", art.get("title", "").lower())[:60]
         if key and key not in seen:
@@ -35,18 +35,90 @@ def deduplicate_articles(articles: List[dict]) -> List[dict]:
     return unique
 
 
-def extract_keywords(text: str, top_n: int = 8) -> List[str]:
+def extract_keywords(text: str, top_n: int = 8) -> list[str]:
     """Lightweight keyword extraction without ML dependencies."""
     STOPWORDS = {
-        "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for",
-        "of", "with", "by", "from", "is", "are", "was", "were", "has", "have",
-        "had", "it", "its", "this", "that", "be", "as", "we", "our", "they",
-        "their", "he", "she", "i", "you", "not", "will", "can", "do", "does",
-        "about", "also", "into", "more", "new", "over", "up", "said", "says",
-        "than", "then", "when", "which", "who", "would", "could", "should",
-        "been", "being", "after", "before", "report", "according", "year",
-        "world", "global", "major", "show", "shows", "find", "found", "how",
-        "what", "where", "why", "just", "now", "get", "make", "year", "years",
+        "the",
+        "a",
+        "an",
+        "and",
+        "or",
+        "but",
+        "in",
+        "on",
+        "at",
+        "to",
+        "for",
+        "of",
+        "with",
+        "by",
+        "from",
+        "is",
+        "are",
+        "was",
+        "were",
+        "has",
+        "have",
+        "had",
+        "it",
+        "its",
+        "this",
+        "that",
+        "be",
+        "as",
+        "we",
+        "our",
+        "they",
+        "their",
+        "he",
+        "she",
+        "i",
+        "you",
+        "not",
+        "will",
+        "can",
+        "do",
+        "does",
+        "about",
+        "also",
+        "into",
+        "more",
+        "new",
+        "over",
+        "up",
+        "said",
+        "says",
+        "than",
+        "then",
+        "when",
+        "which",
+        "who",
+        "would",
+        "could",
+        "should",
+        "been",
+        "being",
+        "after",
+        "before",
+        "report",
+        "according",
+        "year",
+        "world",
+        "global",
+        "major",
+        "show",
+        "shows",
+        "find",
+        "found",
+        "how",
+        "what",
+        "where",
+        "why",
+        "just",
+        "now",
+        "get",
+        "make",
+        "years",
     }
     words = re.findall(r"\b[a-z]{4,}\b", text.lower())
     freq: dict = {}
@@ -63,26 +135,107 @@ def sentiment_score(text: str) -> dict:
     """
     # Expanded lexicons with more environmental terms
     POSITIVE = {
-        "improve", "solution", "progress", "achieve", "success", "hope", "restore",
-        "protect", "clean", "green", "renewable", "sustainable", "recovery", "advance",
-        "benefit", "growth", "innovation", "reduce", "agreement", "milestone",
-        "breakthrough", "conservation", "positive", "victory", "win", "boost",
-        "increase", "rise", "expand", "adopt", "implement", "launch", "approve",
-        "pledge", "commit", "invest", "fund", "initiative", "action", "cooperation",
-        "collaboration", "treaty", "accord", "reduction", "decline", "fall",
+        "improve",
+        "solution",
+        "progress",
+        "achieve",
+        "success",
+        "hope",
+        "restore",
+        "protect",
+        "clean",
+        "green",
+        "renewable",
+        "sustainable",
+        "recovery",
+        "advance",
+        "benefit",
+        "growth",
+        "innovation",
+        "reduce",
+        "agreement",
+        "milestone",
+        "breakthrough",
+        "conservation",
+        "positive",
+        "victory",
+        "win",
+        "boost",
+        "increase",
+        "rise",
+        "expand",
+        "adopt",
+        "implement",
+        "launch",
+        "approve",
+        "pledge",
+        "commit",
+        "invest",
+        "fund",
+        "initiative",
+        "action",
+        "cooperation",
+        "collaboration",
+        "treaty",
+        "accord",
+        "reduction",
+        "decline",
+        "fall",
         # Context: "emissions decline" is positive, "temperatures decline" is negative
         # We'll handle this with context patterns below
     }
 
     NEGATIVE = {
-        "crisis", "disaster", "loss", "destroy", "damage", "threat", "risk", "decline",
-        "pollution", "toxic", "extinction", "collapse", "death", "warning", "danger",
-        "severe", "extreme", "catastrophe", "flooding", "drought", "wildfire",
-        "contamination", "deforestation", "harmful", "urgent", "alarming", "worse",
-        "worsen", "critical", "emergency", "failure", "reject", "oppose", "delay",
-        "deny", "controversial", "conflict", "dispute", "deadlock", "stall", "crisis",
-        "vulnerable", "endangered", "threaten", "accelerate", "surge", "spike",
-        "record-high", "unprecedented", "irreversible", "devastating",
+        "crisis",
+        "disaster",
+        "loss",
+        "destroy",
+        "damage",
+        "threat",
+        "risk",
+        "decline",
+        "pollution",
+        "toxic",
+        "extinction",
+        "collapse",
+        "death",
+        "warning",
+        "danger",
+        "severe",
+        "extreme",
+        "catastrophe",
+        "flooding",
+        "drought",
+        "wildfire",
+        "contamination",
+        "deforestation",
+        "harmful",
+        "urgent",
+        "alarming",
+        "worse",
+        "worsen",
+        "critical",
+        "emergency",
+        "failure",
+        "reject",
+        "oppose",
+        "delay",
+        "deny",
+        "controversial",
+        "conflict",
+        "dispute",
+        "deadlock",
+        "stall",
+        "vulnerable",
+        "endangered",
+        "threaten",
+        "accelerate",
+        "surge",
+        "spike",
+        "record-high",
+        "unprecedented",
+        "irreversible",
+        "devastating",
     }
 
     # Context-aware patterns (overrides word-level scoring)
@@ -107,10 +260,8 @@ def sentiment_score(text: str) -> dict:
     text_lower = text.lower()
 
     # Check context patterns first (higher priority)
-    pos_pattern_matches = sum(
-        1 for p in POSITIVE_PATTERNS if re.search(p, text_lower))
-    neg_pattern_matches = sum(
-        1 for p in NEGATIVE_PATTERNS if re.search(p, text_lower))
+    pos_pattern_matches = sum(1 for p in POSITIVE_PATTERNS if re.search(p, text_lower))
+    neg_pattern_matches = sum(1 for p in NEGATIVE_PATTERNS if re.search(p, text_lower))
 
     # Word-level scoring
     words = re.findall(r"\b[a-z]+\b", text_lower)
@@ -122,7 +273,7 @@ def sentiment_score(text: str) -> dict:
     neg_total = neg_words + (neg_pattern_matches * 3)
     total = pos_total + neg_total or 1
 
-    score = pos_total / total
+    score = pos_total / total if pos_total or neg_total else 0.5
 
     # More nuanced thresholds
     if score > 0.60:
