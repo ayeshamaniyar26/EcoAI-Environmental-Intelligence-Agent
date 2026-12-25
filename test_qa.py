@@ -178,3 +178,35 @@ def test_enabled_feeds(monkeypatch, key, expected):
     result = p.run_pipeline("air pollution")
     assert set(result["feeds"]) == expected
     assert rss.call_count == 4 and api.call_count == int(bool(key))
+
+
+def test_article_links(monkeypatch):
+    from unittest.mock import Mock
+
+    get = Mock()
+    monkeypatch.setattr(requests, "get", get)
+    get.return_value.text = '<rss><channel><item><title>Water pollution</title><link>https://news.google.com/rss/articles/abc</link><source url="https://daily.example/">Daily</source></item></channel></rss>'
+    article = p.normalize(p.fetch_gnews_structured("publisher regression")[0])
+    assert article["url"] == "" and article["publisher_url"] == "https://daily.example/"
+    assert not p.publisher_link("javascript:alert(1)")
+    assert not p.publisher_link("https://www.google.com/sorry/index")
+    assert not p.publisher_link("https://news.google.com@other.example/")
+
+
+def test_prefer_matching_direct_link(monkeypatch):
+    monkeypatch.setattr(p.cfg, "NEWS_API_KEY", "test")
+    monkeypatch.setattr(p.cfg, "GROQ_API_KEY", "")
+    monkeypatch.setattr(
+        p,
+        "fetch_gnews_structured",
+        lambda q: [
+            dict(title="Air pollution", url="https://news.google.com/rss/articles/foo")
+        ],
+    )
+    monkeypatch.setattr(
+        p,
+        "fetch_newsapi_structured",
+        lambda q: [dict(title="Air pollution!", url="https://daily.example/story")],
+    )
+    result = p.run_pipeline("air pollution", "groq")
+    assert [a["url"] for a in result["articles"]] == ["https://daily.example/story"]

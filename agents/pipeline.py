@@ -24,23 +24,37 @@ def clean(value):
     return " ".join(value.split()) if isinstance(value, str) else ""
 
 
+def publisher_link(value):
+    """Keep external article or publisher URLs, excluding Google redirect hosts."""
+    url = clean(value)
+    try:
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if (
+            parsed.scheme not in ("https", "http")
+            or not host
+            or parsed.username is not None
+            or "\\" in url
+            or " " in url
+            or re.search(
+                r"(?:^|\.)google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$", host
+            )
+        ):
+            return ""
+        _ = parsed.port
+    except ValueError:
+        return ""
+    return url
+
+
 def normalize(item):
     if not isinstance(item, dict):
         return None
     title = clean(item.get("title"))
     if not title or title in ("Untitled", "[Removed]"):
         return None
-    url = clean(item.get("url"))
-    try:
-        parts = urlsplit(url)
-        if (
-            parts.scheme not in ("https", "http")
-            or not parts.hostname
-            or parts.username
-        ):
-            url = ""
-    except ValueError:
-        url = ""
+    url = publisher_link(item.get("url"))
+    publisher = publisher_link(item.get("publisher_url"))
     try:
         dt = datetime.fromisoformat(clean(item.get("published_at")))
         date = (dt if dt.tzinfo else dt.replace(tzinfo=UTC)).astimezone(UTC).isoformat()
@@ -53,6 +67,7 @@ def normalize(item):
         title=title,
         body=body,
         url=url,
+        publisher_url=publisher,
         source=clean(item.get("source")) or "Unknown",
         published_at=date,
         sentiment=sentiment_score(title + " " + body),
@@ -145,6 +160,12 @@ def run_pipeline(question, backend=cfg.LLM_BACKEND):
                 query_type=k,
             )
             candidates.append(a)
+
+    # Preserve relevance order while retaining a direct URL for matching headlines.
+    def headline_key(a):
+        return re.sub(r"\W", "", a["title"].casefold())
+
+    direct = {headline_key(a): a for a in candidates if a["url"]}
     seen = set()
     articles = []
     for a in sorted(
@@ -152,7 +173,10 @@ def run_pipeline(question, backend=cfg.LLM_BACKEND):
         key=lambda x: (x["relevance_score"], x["published_at"]),
         reverse=True,
     ):
-        keys = {re.sub(r"\W", "", a["title"].casefold())}
+        key = headline_key(a)
+        if not a["url"] and key in direct:
+            a = direct[key]
+        keys = {key}
         if a["url"]:
             keys.add(a["url"].split("#")[0])
         if keys & seen:

@@ -1,6 +1,7 @@
 import re
 from collections import Counter
 from html import escape as e
+from urllib.parse import urlencode
 
 import pandas as pd
 import streamlit as st
@@ -41,11 +42,18 @@ def chart(title, counts):
 
 
 def article(a, i, full=False):
-    link = (
-        f'<a href="{e(a["url"])}" target="_blank" rel="noopener noreferrer">Read article ↗</a>'
-        if a["url"]
-        else "Link unavailable"
-    )
+    def anchor(url, label):
+        return f'<a href="{e(url)}" target="_blank" rel="noopener noreferrer">{label} ↗</a>'
+
+    if a["url"]:
+        link = anchor(a["url"], "Read article")
+    else:
+        publisher = a.get("publisher_url")
+        query = f'"{a["title"]}" {a["source"]}'
+        search = "https://www.bing.com/search?" + urlencode({"q": query})
+        link = anchor(search, "Search headline on Bing")
+        if publisher:
+            link += " · " + anchor(publisher, "Publisher homepage")
     text = f'<div class="meta">[{i}] · {e(a["source"])} · {a["published_at"][:10] or "Undated"} · {a["sentiment"]["label"]}</div><strong>{e(a["title"])}</strong>'
     if full and a["body"]:
         text += e(a["body"][:800]) + "<br>"

@@ -68,6 +68,9 @@ def _fetch_gnews(query: str, max_items: int = MAX_ARTICLES_PER_SOURCE) -> list[d
                     "title": title,
                     "url": link,
                     "source": source,
+                    "publisher_url": source_el.get("url", "")
+                    if source_el is not None
+                    else "",
                     "published_at": _parse_rfc2822(pub_raw),
                     "body": truncate(desc, ARTICLE_MAX_CHARS),
                 }
